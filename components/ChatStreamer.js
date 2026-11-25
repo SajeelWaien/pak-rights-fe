@@ -19,7 +19,7 @@ import { Spinner } from './ui/spinner';
  *   - onReset: () => void – called when stream ends or an error occurs, allowing the parent to clear the question.
  *   - disabled: boolean – whether the chat streamer is disabled.
  */
-export default function ChatStreamer({ answer, setAnswer, question, onReset, disabled }) {
+export default function ChatStreamer({ answer, setAnswer, setHistoryError, question, onReset }) {
   const router = useRouter();
   const [sources, setSources] = useState([]);
   const [error, setError] = useState(null);
@@ -37,6 +37,7 @@ export default function ChatStreamer({ answer, setAnswer, question, onReset, dis
     setSources([]);
     setError(null);
     setLoading(true);
+    setHistoryError(null);
 
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
     const streamUrl = `${apiUrl.replace(/\/+$/, '')}/chat/stream`;
@@ -218,11 +219,11 @@ export default function ChatStreamer({ answer, setAnswer, question, onReset, dis
           </section>
         )}
 
-        {!loading && (
+        {/* {!loading && (
           <Button variant="outline" onClick={onReset} disabled={disabled}>
             Ask another question
           </Button>
-        )}
+        )} */}
       </CardContent>
     </Card>
   );

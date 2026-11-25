@@ -177,8 +177,7 @@ export default function Home() {
             type="submit"
             disabled={
               !isQuestionChanged ||
-              loadingHistory ||
-              historyError !== null
+              loadingHistory
             }
           >
             Ask
@@ -237,9 +236,9 @@ export default function Home() {
           <ChatStreamer
             answer={answer}
             setAnswer={setAnswer}
+            setHistoryError={setHistoryError}
             question={submittedQuestion}
             onReset={handleReset}
-            disabled={loadingHistory}
           />
         </section>
       )}
