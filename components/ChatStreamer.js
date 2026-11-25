@@ -3,23 +3,15 @@ import { useRouter } from 'next/router';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
-import { Button } from './ui/button';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from './ui/card';
+import { Card, CardContent } from './ui/card';
 import { Spinner } from './ui/spinner';
 
-/**
- * ChatStreamer
- * Props:
- *   - question: string – the question to send to the backend.
- *   - onReset: () => void – called when stream ends or an error occurs, allowing the parent to clear the question.
- *   - disabled: boolean – whether the chat streamer is disabled.
- */
-export default function ChatStreamer({ answer, setAnswer, setHistoryError, question, onReset }) {
+export default function ChatStreamer({
+  answer,
+  setAnswer,
+  setHistoryError,
+  question,
+}) {
   const router = useRouter();
   const [sources, setSources] = useState([]);
   const [error, setError] = useState(null);
@@ -219,11 +211,6 @@ export default function ChatStreamer({ answer, setAnswer, setHistoryError, quest
           </section>
         )}
 
-        {/* {!loading && (
-          <Button variant="outline" onClick={onReset} disabled={disabled}>
-            Ask another question
-          </Button>
-        )} */}
       </CardContent>
     </Card>
   );
