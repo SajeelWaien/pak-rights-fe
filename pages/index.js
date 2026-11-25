@@ -135,7 +135,7 @@ export default function Home() {
         </Button>
       </form>
 
-      {loadingHistory && (
+      {loadingHistory && !submittedQuestion && (
         <div
           className="flex items-center gap-2 text-sm text-muted-foreground"
           role="status"
@@ -144,7 +144,7 @@ export default function Home() {
           {loadingHistory ? 'Loading history…' : 'No conversation history'}
         </div>
       )}
-      {historyError && (
+      {historyError && !submittedQuestion && (
         <Alert variant="destructive">
           <AlertTitle>Unable to load conversation history</AlertTitle>
           <AlertDescription>{historyError}</AlertDescription>
