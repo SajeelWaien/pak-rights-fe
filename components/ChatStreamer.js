@@ -17,8 +17,9 @@ import { Spinner } from './ui/spinner';
  * Props:
  *   - question: string – the question to send to the backend.
  *   - onReset: () => void – called when stream ends or an error occurs, allowing the parent to clear the question.
+ *   - disabled: boolean – whether the chat streamer is disabled.
  */
-export default function ChatStreamer({ answer, setAnswer, question, onReset }) {
+export default function ChatStreamer({ answer, setAnswer, question, onReset, disabled }) {
   const router = useRouter();
   const [sources, setSources] = useState([]);
   const [error, setError] = useState(null);
@@ -218,7 +219,7 @@ export default function ChatStreamer({ answer, setAnswer, question, onReset }) {
         )}
 
         {!loading && (
-          <Button variant="outline" onClick={onReset}>
+          <Button variant="outline" onClick={onReset} disabled={disabled}>
             Ask another question
           </Button>
         )}

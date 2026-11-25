@@ -9,6 +9,7 @@ import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Textarea } from '../components/ui/textarea';
 import logo from '../assets/logo.svg';
+import { Spinner } from '@/components/ui/spinner';
 
 function QuestionBubble({ question }) {
   return (
@@ -26,6 +27,7 @@ export default function Home() {
   const [question, setQuestion] = useState('');
   const [submittedQuestion, setSubmittedQuestion] = useState('');
   const [history, setHistory] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const [historyError, setHistoryError] = useState(null);
   const conversationId =
     typeof router.query.conversation_id === 'string'
@@ -41,6 +43,7 @@ export default function Home() {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
     const historyUrl = `${apiUrl.replace(/\/+$/, '')}/conversations/${encodeURIComponent(conversationId)}/messages`;
 
+    setLoadingHistory(true);
     setHistoryError(null);
     fetch(historyUrl, { signal: controller.signal })
       .then((response) => {
@@ -59,9 +62,15 @@ export default function Home() {
         if (error.name !== 'AbortError') {
           setHistoryError(error.message);
         }
+      })
+      .finally(() => {
+        setLoadingHistory(false);
       });
 
-    return () => controller.abort();
+    return () => {
+      setLoadingHistory(false);
+      controller.abort()
+    };
   }, [router.isReady, conversationId]);
 
   const isQuestionChanged = submittedQuestion.trim() !== question.trim();
@@ -119,12 +128,22 @@ export default function Home() {
           placeholder="Enter your legal question…"
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
+          disabled={loadingHistory || historyError !== null}
         />
         <Button type="submit" disabled={!isQuestionChanged}>
           Ask
         </Button>
       </form>
 
+      {loadingHistory && (
+        <div
+          className="flex items-center gap-2 text-sm text-muted-foreground"
+          role="status"
+        >
+          {loadingHistory && <Spinner />}
+          {loadingHistory ? 'Loading history…' : 'No conversation history'}
+        </div>
+      )}
       {historyError && (
         <Alert variant="destructive">
           <AlertTitle>Unable to load conversation history</AlertTitle>
@@ -169,6 +188,7 @@ export default function Home() {
             setAnswer={setAnswer}
             question={submittedQuestion}
             onReset={handleReset}
+            disabled={loadingHistory || historyError !== null}
           />
         </section>
       )}
