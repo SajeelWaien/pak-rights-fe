@@ -63,7 +63,7 @@ export default function Home() {
           setHistoryError(error.message);
         }
       })
-      .finally(() => {
+      .finally(async () => {
         setLoadingHistory(false);
       });
 
@@ -74,6 +74,10 @@ export default function Home() {
   }, [router.isReady, conversationId]);
 
   const isQuestionChanged = submittedQuestion.trim() !== question.trim();
+  const showFixedComposer = history.length > 0 || Boolean(answer);
+  const hasConversation = Boolean(
+    conversationId || submittedQuestion || history.length || answer
+  );
 
   const archiveCurrentExchange = () => {
     if (submittedQuestion) {
@@ -100,8 +104,32 @@ export default function Home() {
     setAnswer('');
   };
 
+  const handleNewChat = () => {
+    setAnswer('');
+    setQuestion('');
+    setSubmittedQuestion('');
+    setHistory([]);
+    setHistoryError(null);
+    router.push('/');
+  };
+
   return (
-    <main className="mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-8 px-4 py-12 sm:px-6">
+    <main
+      className={`mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-8 px-4 pt-12 sm:px-6 ${
+        showFixedComposer ? 'pb-40' : 'pb-12'
+      }`}
+    >
+      {hasConversation && (
+        <Button
+          type="button"
+          variant="outline"
+          className="fixed right-4 top-4 z-50 shadow-md"
+          onClick={handleNewChat}
+        >
+          + New chat
+        </Button>
+      )}
+
       <header className="flex flex-col items-center gap-2 text-center">
         <div className="flex items-center justify-center gap-3">
           <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-white p-2">
@@ -121,18 +149,41 @@ export default function Home() {
         </p>
       </header>
 
-      <form onSubmit={handleSubmit} className="space-y-3">
-        <Textarea
-          rows={4}
-          aria-label="Legal question"
-          placeholder="Enter your legal question…"
-          value={question}
-          onChange={(event) => setQuestion(event.target.value)}
-          disabled={loadingHistory || historyError !== null}
-        />
-        <Button type="submit" disabled={!isQuestionChanged}>
-          Ask
-        </Button>
+      <form
+        onSubmit={handleSubmit}
+        className={
+          showFixedComposer
+            ? 'fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 p-4 shadow-lg backdrop-blur'
+            : 'space-y-3'
+        }
+      >
+        <div
+          className={
+            showFixedComposer
+              ? 'mx-auto flex w-full max-w-5xl items-end gap-3'
+              : 'space-y-3'
+          }
+        >
+          <Textarea
+            rows={showFixedComposer ? 1 : 4}
+            className={showFixedComposer ? 'max-h-32 min-h-12 flex-1 resize-y' : undefined}
+            aria-label="Legal question"
+            placeholder="Enter your legal question…"
+            value={question}
+            onChange={(event) => setQuestion(event.target.value)}
+            disabled={loadingHistory}
+          />
+          <Button
+            type="submit"
+            disabled={
+              !isQuestionChanged ||
+              loadingHistory ||
+              historyError !== null
+            }
+          >
+            Ask
+          </Button>
+        </div>
       </form>
 
       {loadingHistory && !submittedQuestion && (
@@ -188,7 +239,7 @@ export default function Home() {
             setAnswer={setAnswer}
             question={submittedQuestion}
             onReset={handleReset}
-            disabled={loadingHistory || historyError !== null}
+            disabled={loadingHistory}
           />
         </section>
       )}
