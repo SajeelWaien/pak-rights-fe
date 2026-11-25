@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
+import { useRouter } from 'next/router';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import ChatStreamer from '../components/ChatStreamer';
+import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert';
 import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Textarea } from '../components/ui/textarea';
@@ -19,10 +21,48 @@ function QuestionBubble({ question }) {
 }
 
 export default function Home() {
+  const router = useRouter();
   const [answer, setAnswer] = useState('');
   const [question, setQuestion] = useState('');
   const [submittedQuestion, setSubmittedQuestion] = useState('');
   const [history, setHistory] = useState([]);
+  const [historyError, setHistoryError] = useState(null);
+  const conversationId =
+    typeof router.query.conversation_id === 'string'
+      ? router.query.conversation_id
+      : null;
+
+  useEffect(() => {
+    if (!router.isReady || !conversationId) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+    const historyUrl = `${apiUrl.replace(/\/+$/, '')}/conversations/${encodeURIComponent(conversationId)}/messages`;
+
+    setHistoryError(null);
+    fetch(historyUrl, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        return response.json();
+      })
+      .then((responseHistory) => {
+        if (!Array.isArray(responseHistory?.messages)) {
+          throw new Error('Received invalid conversation history from the server.');
+        }
+        setHistory(responseHistory?.messages || []);
+      })
+      .catch((error) => {
+        if (error.name !== 'AbortError') {
+          setHistoryError(error.message);
+        }
+      });
+
+    return () => controller.abort();
+  }, [router.isReady, conversationId]);
 
   const isQuestionChanged = submittedQuestion.trim() !== question.trim();
 
@@ -30,7 +70,8 @@ export default function Home() {
     if (submittedQuestion) {
       setHistory((previousHistory) => [
         ...previousHistory,
-        { question: submittedQuestion, answer },
+        { role: 'user', content: submittedQuestion },
+        { role: 'assistant', content: answer }
       ]);
     }
   };
@@ -84,29 +125,37 @@ export default function Home() {
         </Button>
       </form>
 
+      {historyError && (
+        <Alert variant="destructive">
+          <AlertTitle>Unable to load conversation history</AlertTitle>
+          <AlertDescription>{historyError}</AlertDescription>
+        </Alert>
+      )}
+
       {history.length > 0 && (
         <section aria-label="Conversation history" className="space-y-6">
           {history.map((exchange, index) => (
-            <div key={`${index}-${exchange.question}`} className="space-y-4">
-              <QuestionBubble question={exchange.question} />
-              <Card>
-                <CardHeader>
-                  <CardTitle>Answer</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {exchange.answer ? (
-                    <div className="markdown-content">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                        {exchange.answer}
-                      </ReactMarkdown>
-                    </div>
-                  ) : (
-                    <p className="text-muted-foreground">
-                      No answer was received.
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
+            <div key={`${index}`} className="space-y-4">
+              {exchange.role === 'user' ? (
+                <QuestionBubble question={exchange.content} />
+              ) : (
+                <Card>
+                  <CardContent>
+                    {exchange.content ? (
+                      <div className="markdown-content">
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                          {exchange.content}
+                        </ReactMarkdown>
+                      </div>
+                    ) : (
+                      <p className="text-muted-foreground">
+                        No answer was received.
+                      </p>
+                    )}
+                  </CardContent>
+                </Card>
+              )
+              }
             </div>
           ))}
         </section>
