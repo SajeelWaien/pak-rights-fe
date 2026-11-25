@@ -1,22 +1,53 @@
 import { useState } from 'react';
 import Image from 'next/image';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import ChatStreamer from '../components/ChatStreamer';
 import { Button } from '../components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Textarea } from '../components/ui/textarea';
 import logo from '../assets/logo.svg';
+
+function QuestionBubble({ question }) {
+  return (
+    <div className="flex justify-end">
+      <p className="max-w-[85%] rounded-2xl bg-primary px-4 py-3 text-primary-foreground">
+        {question}
+      </p>
+    </div>
+  );
+}
 
 export default function Home() {
   const [answer, setAnswer] = useState('');
   const [question, setQuestion] = useState('');
   const [submittedQuestion, setSubmittedQuestion] = useState('');
+  const [history, setHistory] = useState([]);
 
   const isQuestionChanged = submittedQuestion.trim() !== question.trim();
+
+  const archiveCurrentExchange = () => {
+    if (submittedQuestion) {
+      setHistory((previousHistory) => [
+        ...previousHistory,
+        { question: submittedQuestion, answer },
+      ]);
+    }
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (question.trim()) {
+      archiveCurrentExchange();
       setSubmittedQuestion(question.trim());
     }
+  };
+
+  const handleReset = () => {
+    archiveCurrentExchange();
+    setSubmittedQuestion('');
+    setQuestion('');
+    setAnswer('');
   };
 
   return (
@@ -53,13 +84,44 @@ export default function Home() {
         </Button>
       </form>
 
+      {history.length > 0 && (
+        <section aria-label="Conversation history" className="space-y-6">
+          {history.map((exchange, index) => (
+            <div key={`${index}-${exchange.question}`} className="space-y-4">
+              <QuestionBubble question={exchange.question} />
+              <Card>
+                <CardHeader>
+                  <CardTitle>Answer</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {exchange.answer ? (
+                    <div className="markdown-content">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                        {exchange.answer}
+                      </ReactMarkdown>
+                    </div>
+                  ) : (
+                    <p className="text-muted-foreground">
+                      No answer was received.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+          ))}
+        </section>
+      )}
+
       {submittedQuestion && (
-        <ChatStreamer
-          answer={answer}
-          setAnswer={setAnswer}
-          question={submittedQuestion}
-          onReset={() => setSubmittedQuestion('')}
-        />
+        <section aria-label="Current question and answer" className="space-y-4">
+          <QuestionBubble question={submittedQuestion} />
+          <ChatStreamer
+            answer={answer}
+            setAnswer={setAnswer}
+            question={submittedQuestion}
+            onReset={handleReset}
+          />
+        </section>
       )}
     </main>
   );

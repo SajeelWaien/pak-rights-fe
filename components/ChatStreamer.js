@@ -158,9 +158,6 @@ export default function ChatStreamer({ answer, setAnswer, question, onReset }) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Answer</CardTitle>
-      </CardHeader>
       <CardContent className="space-y-4">
         {error ? (
           <Alert variant="destructive">
@@ -187,7 +184,7 @@ export default function ChatStreamer({ answer, setAnswer, question, onReset }) {
             role="status"
           >
             {loading && <Spinner />}
-            {loading ? 'Loading…' : 'No answer'}
+            {loading ? 'Thinking…' : 'No answer'}
           </div>
         )}
 
