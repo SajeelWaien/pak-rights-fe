@@ -1,8 +1,9 @@
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { Alert, AlertDescription, AlertTitle } from '../ui/alert';
-import { Card, CardContent } from '../ui/card';
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '../ui/alert';
+import { Card, CardAction, CardContent } from '../ui/card';
 import { Spinner } from '../ui/spinner';
+import { Button } from '../ui/button';
 import QuestionBubble from './QuestionBubble';
 
 export default function ConversationHistory({
@@ -10,6 +11,7 @@ export default function ConversationHistory({
   loading,
   error,
   hasActiveQuestion,
+  onNewChat,
 }) {
   return (
     <>
@@ -26,7 +28,18 @@ export default function ConversationHistory({
       {error && !hasActiveQuestion && (
         <Alert variant="destructive">
           <AlertTitle>Unable to load conversation history</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription className="py-2">{error}</AlertDescription>
+          <AlertAction>
+            <Button
+              type="button"
+              variant="outline"
+              size="default"
+              className="mt-3 "
+              onClick={onNewChat}
+            >
+              + New chat
+            </Button>
+          </AlertAction>
         </Alert>
       )}
 

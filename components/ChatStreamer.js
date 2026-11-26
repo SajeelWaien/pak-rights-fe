@@ -11,10 +11,11 @@ export default function ChatStreamer({
   setAnswer,
   setHistoryError,
   question,
+  error,
+  setError,
 }) {
   const router = useRouter();
   const [sources, setSources] = useState([]);
-  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
   const controllerRef = useRef(null);
 

@@ -10,6 +10,7 @@ import { Button } from '../components/ui/button';
 export default function Home() {
   const router = useRouter();
   const [answer, setAnswer] = useState('');
+  const [error, setError] = useState(null);
   const [question, setQuestion] = useState('');
   const [submittedQuestion, setSubmittedQuestion] = useState('');
   const [history, setHistory] = useState([]);
@@ -68,16 +69,15 @@ export default function Home() {
       active = false;
       controller.abort();
     };
-  }, [router.isReady, conversationId]);
+  }, [router.isReady]);
 
-  const isQuestionChanged = submittedQuestion.trim() !== question.trim();
   const showFixedComposer = history.length > 0 || Boolean(answer);
   const hasConversation = Boolean(
     conversationId || submittedQuestion || history.length || answer
   );
 
   const archiveCurrentExchange = () => {
-    if (submittedQuestion) {
+    if (submittedQuestion && answer && !error) {
       setHistory((previousHistory) => [
         ...previousHistory,
         { role: 'user', content: submittedQuestion },
@@ -91,6 +91,7 @@ export default function Home() {
     if (question.trim()) {
       archiveCurrentExchange();
       setSubmittedQuestion(question.trim());
+      setQuestion('');
     }
   };
 
@@ -123,20 +124,23 @@ export default function Home() {
 
       <ChatHeader />
 
-      <ChatComposer
-        question={question}
-        onQuestionChange={setQuestion}
-        onSubmit={handleSubmit}
-        fixed={showFixedComposer}
-        disabled={loadingHistory}
-        submitDisabled={!isQuestionChanged || loadingHistory}
-      />
+      { !historyError && (
+        <ChatComposer
+          question={question}
+          onQuestionChange={setQuestion}
+          onSubmit={handleSubmit}
+          fixed={showFixedComposer}
+          disabled={loadingHistory}
+          submitDisabled={!question.trim() || loadingHistory}
+        /> )
+      }
 
       <ConversationHistory
         messages={history}
         loading={loadingHistory}
         error={historyError}
         hasActiveQuestion={Boolean(submittedQuestion)}
+        onNewChat={handleNewChat}
       />
 
       {submittedQuestion && (
@@ -147,6 +151,8 @@ export default function Home() {
             setAnswer={setAnswer}
             setHistoryError={setHistoryError}
             question={submittedQuestion}
+            error={error}
+            setError={setError}
           />
         </section>
       )}

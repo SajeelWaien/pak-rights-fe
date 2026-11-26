@@ -9,6 +9,15 @@ export default function ChatComposer({
   disabled,
   submitDisabled,
 }) {
+  const handleKeyDown = (event) => {
+    if (event.key === 'Enter' && event.ctrlKey) {
+      event.preventDefault();
+      if (!disabled && !submitDisabled) {
+        event.currentTarget.form?.requestSubmit();
+      }
+    }
+  };
+
   return (
     <form
       onSubmit={onSubmit}
@@ -33,6 +42,7 @@ export default function ChatComposer({
           value={question}
           onChange={(event) => onQuestionChange(event.target.value)}
           disabled={disabled}
+          onKeyDown={handleKeyDown}
         />
         <Button type="submit" disabled={submitDisabled}>
           Ask
