@@ -39,7 +39,12 @@ export default function Home() {
 
     setLoadingHistory(true);
     setHistoryError(null);
-    fetch(historyUrl, { signal: controller.signal })
+    fetch(historyUrl, {
+      headers: {
+        'ngrok-skip-browser-warning': 'true',
+      },
+      signal: controller.signal,
+    })
       .then((response) => {
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -69,7 +74,7 @@ export default function Home() {
       active = false;
       controller.abort();
     };
-  }, [router.isReady]);
+  }, [conversationId, router.isReady]);
 
   const showFixedComposer = history.length > 0 || Boolean(answer);
   const hasConversation = Boolean(
