@@ -74,7 +74,7 @@ export default function Home() {
       active = false;
       controller.abort();
     };
-  }, [conversationId, router.isReady]);
+  }, [router.isReady]);
 
   const showFixedComposer = history.length > 0 || Boolean(answer);
   const hasConversation = Boolean(
@@ -111,56 +111,57 @@ export default function Home() {
   };
 
   return (
-    <main
-      className={`mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-8 px-4 pt-12 sm:px-6 ${
-        showFixedComposer ? 'pb-40' : 'pb-12'
-      }`}
-    >
-      {hasConversation && (
-        <Button
-          type="button"
-          variant="outline"
-          className="fixed right-4 top-4 z-50 shadow-md"
-          onClick={handleNewChat}
-        >
-          + New chat
-        </Button>
-      )}
+    <>
+      <ChatHeader aside={showFixedComposer} />
 
-      <ChatHeader />
+      <main
+        className={`mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-8 px-4 pt-12 sm:px-6 ${showFixedComposer ? 'pb-40' : 'pb-12'
+          }`}
+      >
+        {hasConversation && (
+          <Button
+            type="button"
+            variant="outline"
+            className="fixed right-4 top-4 z-50 shadow-md"
+            onClick={handleNewChat}
+          >
+            + New chat
+          </Button>
+        )}
 
-      { !historyError && (
-        <ChatComposer
-          question={question}
-          onQuestionChange={setQuestion}
-          onSubmit={handleSubmit}
-          fixed={showFixedComposer}
-          disabled={loadingHistory}
-          submitDisabled={!question.trim() || loadingHistory}
-        /> )
-      }
+        {!historyError && (
+          <ChatComposer
+            question={question}
+            onQuestionChange={setQuestion}
+            onSubmit={handleSubmit}
+            fixed={showFixedComposer}
+            disabled={loadingHistory}
+            submitDisabled={!question.trim() || loadingHistory}
+          />)
+        }
 
-      <ConversationHistory
-        messages={history}
-        loading={loadingHistory}
-        error={historyError}
-        hasActiveQuestion={Boolean(submittedQuestion)}
-        onNewChat={handleNewChat}
-      />
+        <ConversationHistory
+          messages={history}
+          loading={loadingHistory}
+          error={historyError}
+          hasActiveQuestion={Boolean(submittedQuestion)}
+          onNewChat={handleNewChat}
+        />
 
-      {submittedQuestion && (
-        <section aria-label="Current question and answer" className="space-y-4">
-          <QuestionBubble question={submittedQuestion} />
-          <ChatStreamer
-            answer={answer}
-            setAnswer={setAnswer}
-            setHistoryError={setHistoryError}
-            question={submittedQuestion}
-            error={error}
-            setError={setError}
-          />
-        </section>
-      )}
-    </main>
+        {submittedQuestion && (
+          <section aria-label="Current question and answer" className="space-y-4">
+            <QuestionBubble question={submittedQuestion} />
+            <ChatStreamer
+              answer={answer}
+              setAnswer={setAnswer}
+              setHistoryError={setHistoryError}
+              question={submittedQuestion}
+              error={error}
+              setError={setError}
+            />
+          </section>
+        )}
+      </main>
+    </>
   );
 }
