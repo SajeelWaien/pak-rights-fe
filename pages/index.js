@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
+import { getChipsByTrigger, segmentsToPlainText } from 'prompt-area/helpers';
 import ChatComposer from '../components/chat/ChatComposer';
 import ChatHeader from '../components/chat/ChatHeader';
 import ConversationSidebar from '../components/chat/ConversationSidebar';
@@ -11,13 +12,14 @@ import {
   CONVERSATIONS_STORAGE_KEY,
   readSavedConversations,
 } from '../components/chat/conversationStorage';
+import { Spinner } from '@/components/ui/spinner';
 
 export default function Home() {
   const router = useRouter();
   const conversationsRef = useRef([]);
   const [answer, setAnswer] = useState('');
   const [error, setError] = useState(null);
-  const [question, setQuestion] = useState('');
+  const [questionSegments, setQuestionSegments] = useState([]);
   const [submittedQuestion, setSubmittedQuestion] = useState('');
   const [history, setHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -29,6 +31,7 @@ export default function Home() {
     typeof router.query.conversation_id === 'string'
       ? router.query.conversation_id
       : null;
+  const question = segmentsToPlainText(questionSegments);
 
   useEffect(() => {
     if (!router.isReady) {
@@ -156,19 +159,42 @@ export default function Home() {
     }
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (question.trim()) {
+  const handleQuestionSegmentsChange = (nextSegments) => {
+    const currentModifier = getChipsByTrigger(questionSegments, '/')[0];
+    const nextModifiers = getChipsByTrigger(nextSegments, '/');
+
+    if (nextModifiers.length > 1) {
+      const selectedModifier =
+        nextModifiers.find(
+          (modifier) => modifier.value !== currentModifier?.value
+        ) || nextModifiers[0];
+      setQuestionSegments(
+        nextSegments.filter(
+          (segment) =>
+            segment.type !== 'chip' ||
+            segment.trigger !== '/' ||
+            segment === selectedModifier
+        )
+      );
+      return;
+    }
+
+    setQuestionSegments(nextSegments);
+  };
+
+  const handleSubmit = (submittedText) => {
+    const normalizedQuestion = submittedText.trim();
+    if (normalizedQuestion) {
       archiveCurrentExchange();
-      setSubmittedQuestion(question.trim());
-      setQuestion('');
+      setSubmittedQuestion(normalizedQuestion);
+      setQuestionSegments([]);
     }
   };
 
   const handleNewChat = () => {
     setAnswer('');
     setError(null);
-    setQuestion('');
+    setQuestionSegments([]);
     setSubmittedQuestion('');
     setHistory([]);
     setLoadingHistory(false);
@@ -179,7 +205,7 @@ export default function Home() {
   const handleSelectConversation = (id) => {
     setAnswer('');
     setError(null);
-    setQuestion('');
+    setQuestionSegments([]);
     setSubmittedQuestion('');
     router.push(`/c/${encodeURIComponent(id)}`);
   };
@@ -197,48 +223,54 @@ export default function Home() {
       />
 
       <main className="min-w-0 flex-1">
-        <div
-          className={`mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-8 px-4 pt-12 sm:px-6 ${
-            showFixedComposer ? 'pb-40' : 'pb-12'
-          }`}
-        >
-          <ChatHeader hide={showFixedComposer} />
+        {loadingHistory && !submittedQuestion ? (
+          <div className="h-full inset-0 z-10 flex items-center justify-center bg-background/50">
+            <p className="text-lg text-muted-foreground pr-2">Loading conversation history…</p>
+            <Spinner className="size-6" />
+          </div>
+        ) : (
+          <div
+            className={`mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-8 px-4 pt-12 sm:px-6 ${showFixedComposer ? 'pb-40' : 'pb-12'
+              }`}
+          >
+            <ChatHeader hide={showFixedComposer} />
 
-          {!historyError && (
+
             <ChatComposer
-              question={question}
-              onQuestionChange={setQuestion}
+              segments={questionSegments}
+              onSegmentsChange={handleQuestionSegmentsChange}
               onSubmit={handleSubmit}
               fixed={showFixedComposer}
               disabled={loadingHistory}
               submitDisabled={!question.trim() || loadingHistory}
               sidebarExpanded={sidebarExpanded}
             />
-          )}
 
-          <ConversationHistory
-            messages={history}
-            loading={loadingHistory}
-            error={historyError}
-            hasActiveQuestion={Boolean(submittedQuestion)}
-            onNewChat={handleNewChat}
-          />
 
-          {submittedQuestion && (
-            <section aria-label="Current question and answer" className="space-y-4">
-              <QuestionBubble question={submittedQuestion} />
-              <ChatStreamer
-                answer={answer}
-                setAnswer={setAnswer}
-                setHistoryError={setHistoryError}
-                question={submittedQuestion}
-                error={error}
-                setError={setError}
-                onConversationCreated={(id) => rememberConversation(id, submittedQuestion)}
-              />
-            </section>
-          )}
-        </div>
+            <ConversationHistory
+              messages={history}
+              loading={loadingHistory}
+              error={historyError}
+              hasActiveQuestion={Boolean(submittedQuestion)}
+              onNewChat={handleNewChat}
+            />
+
+            {submittedQuestion && (
+              <section aria-label="Current question and answer" className="space-y-4">
+                <QuestionBubble question={submittedQuestion} />
+                <ChatStreamer
+                  answer={answer}
+                  setAnswer={setAnswer}
+                  setHistoryError={setHistoryError}
+                  question={submittedQuestion}
+                  error={error}
+                  setError={setError}
+                  onConversationCreated={(id) => rememberConversation(id, submittedQuestion)}
+                />
+              </section>
+            )}
+          </div>
+        )}
       </main>
     </div>
   );

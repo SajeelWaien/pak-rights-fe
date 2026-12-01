@@ -1,5 +1,6 @@
 import Head from 'next/head';
 import '../styles/globals.css';
+import 'prompt-area/styles.css';
 
 export default function App({ Component, pageProps }) {
   return <>

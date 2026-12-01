@@ -1,27 +1,41 @@
 import { Button } from '../ui/button';
-import { Textarea } from '../ui/textarea';
+import { PromptArea } from 'prompt-area/prompt-area';
+import { commandTrigger, segmentsToPlainText } from 'prompt-area/helpers';
+
+const modifierOptions = [
+  { value: 'brief', label: 'brief', description: 'Keep the answer concise.' },
+  { value: 'detail', label: 'detail', description: 'Provide a detailed answer.' },
+];
+
+const modifierTrigger = commandTrigger({
+  position: 'start',
+  chipStyle: 'pill',
+  chipClassName: 'border border-primary/30 bg-primary/10 text-primary',
+  onSearch: (query) =>
+    modifierOptions.filter((option) =>
+      option.value.startsWith(query.toLowerCase())
+    ),
+});
 
 export default function ChatComposer({
-  question,
-  onQuestionChange,
+  segments,
+  onSegmentsChange,
   onSubmit,
   fixed,
   disabled,
   submitDisabled,
   sidebarExpanded,
 }) {
-  const handleKeyDown = (event) => {
-    if (event.key === 'Enter' && event.ctrlKey) {
-      event.preventDefault();
-      if (!disabled && !submitDisabled) {
-        event.currentTarget.form?.requestSubmit();
-      }
-    }
+  const submitPrompt = (promptSegments = segments) => {
+    onSubmit(segmentsToPlainText(promptSegments));
   };
 
   return (
     <form
-      onSubmit={onSubmit}
+      onSubmit={(event) => {
+        event.preventDefault();
+        submitPrompt();
+      }}
       className={
         fixed
           ? `fixed bottom-4 right-4 z-40 mx-auto max-w-3xl rounded-2xl border bg-background/100 p-4 shadow-lg ${
@@ -41,17 +55,20 @@ export default function ChatComposer({
           <p className="text-2xl text-muted-foreground mb-6">Know your rights as a citizen of Pakistan</p>
         )}
         <div className={fixed ? 'relative min-w-0 flex-1' : 'relative w-full max-w-3xl'}>
-          <Textarea
-            rows={fixed ? 1 : 4}
-            className={`w-full resize-y pr-24 ${
-              fixed ? 'max-h-32 min-h-12 bg-background/100' : 'pb-12'
-            }`}
-            aria-label="Legal question"
+          <PromptArea
+            value={segments}
+            onChange={onSegmentsChange}
+            triggers={[modifierTrigger]}
+            onSubmit={submitPrompt}
             placeholder="Enter your legal question…"
-            value={question}
-            onChange={(event) => onQuestionChange(event.target.value)}
+            className={`w-full rounded-lg border border-input bg-background px-2.5 py-2 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 ${
+              fixed ? 'max-h-32 min-h-12 pr-24' : 'h-24 min-h-24 pb-12 pr-24'
+            }`}
+            minHeight={fixed ? 48 : 128}
+            maxHeight={fixed ? 128 : undefined}
+            autoGrow={fixed}
+            aria-label="Legal question"
             disabled={disabled}
-            onKeyDown={handleKeyDown}
           />
           <Button
             type="submit"
