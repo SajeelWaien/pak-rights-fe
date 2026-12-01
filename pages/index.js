@@ -1,14 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import ChatComposer from '../components/chat/ChatComposer';
 import ChatHeader from '../components/chat/ChatHeader';
+import ConversationSidebar from '../components/chat/ConversationSidebar';
 import ConversationHistory from '../components/chat/ConversationHistory';
 import QuestionBubble from '../components/chat/QuestionBubble';
 import ChatStreamer from '../components/ChatStreamer';
 import { Button } from '../components/ui/button';
+import {
+  CONVERSATIONS_STORAGE_KEY,
+  readSavedConversations,
+} from '../components/chat/conversationStorage';
 
 export default function Home() {
   const router = useRouter();
+  const conversationsRef = useRef([]);
   const [answer, setAnswer] = useState('');
   const [error, setError] = useState(null);
   const [question, setQuestion] = useState('');
@@ -16,6 +22,9 @@ export default function Home() {
   const [history, setHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [historyError, setHistoryError] = useState(null);
+  const [conversations, setConversations] = useState([]);
+  const [storageError, setStorageError] = useState(null);
+  const [sidebarExpanded, setSidebarExpanded] = useState(false);
   const conversationId =
     typeof router.query.conversation_id === 'string'
       ? router.query.conversation_id
@@ -25,7 +34,62 @@ export default function Home() {
     if (!router.isReady) {
       return;
     }
+
+    try {
+      const savedConversations = readSavedConversations();
+      conversationsRef.current = savedConversations;
+      setConversations(savedConversations);
+      setStorageError(null);
+    } catch (storageReadError) {
+      conversationsRef.current = [];
+      setConversations([]);
+      setStorageError(storageReadError.message);
+    }
+
+    setSidebarExpanded(window.matchMedia('(min-width: 768px)').matches);
+  }, [router.isReady]);
+
+  const rememberConversation = (id, title) => {
+    const existingConversation = conversationsRef.current.find(
+      (conversation) => conversation.id === id
+    );
+    const nextConversation = {
+      id,
+      title:
+        existingConversation && existingConversation.title !== existingConversation.id
+          ? existingConversation.title
+          : title.trim() || id,
+    };
+    const updatedConversations = [
+      nextConversation,
+      ...conversationsRef.current.filter((conversation) => conversation.id !== id),
+    ];
+
+    conversationsRef.current = updatedConversations;
+    setConversations(updatedConversations);
+    try {
+      window.localStorage.setItem(
+        CONVERSATIONS_STORAGE_KEY,
+        JSON.stringify(updatedConversations)
+      );
+      setStorageError(null);
+    } catch (storageWriteError) {
+      setStorageError(`Unable to save conversations: ${storageWriteError.message}`);
+    }
+  };
+
+  useEffect(() => {
+    if (router.isReady && conversationId) {
+      rememberConversation(conversationId, conversationId);
+    }
+  }, [router.isReady, conversationId]);
+
+  useEffect(() => {
+    if (!router.isReady) {
+      return;
+    }
     if (!conversationId) {
+      setHistory([]);
       setLoadingHistory(false);
       return;
     }
@@ -37,6 +101,7 @@ export default function Home() {
       conversationId
     )}/messages`;
 
+    setHistory([]);
     setLoadingHistory(true);
     setHistoryError(null);
     fetch(historyUrl, {
@@ -74,7 +139,7 @@ export default function Home() {
       active = false;
       controller.abort();
     };
-  }, [router.isReady]);
+  }, [router.isReady, conversationId]);
 
   const showFixedComposer = history.length > 0 || Boolean(answer);
   const hasConversation = Boolean(
@@ -102,6 +167,7 @@ export default function Home() {
 
   const handleNewChat = () => {
     setAnswer('');
+    setError(null);
     setQuestion('');
     setSubmittedQuestion('');
     setHistory([]);
@@ -110,58 +176,70 @@ export default function Home() {
     router.push('/');
   };
 
+  const handleSelectConversation = (id) => {
+    setAnswer('');
+    setError(null);
+    setQuestion('');
+    setSubmittedQuestion('');
+    router.push(`/c/${encodeURIComponent(id)}`);
+  };
+
   return (
-    <>
-      <ChatHeader aside={showFixedComposer} />
+    <div className="flex min-h-svh w-full">
+      <ConversationSidebar
+        conversations={conversations}
+        activeConversationId={conversationId}
+        expanded={sidebarExpanded}
+        onToggle={() => setSidebarExpanded((expanded) => !expanded)}
+        onSelect={handleSelectConversation}
+        onNewChat={handleNewChat}
+        error={storageError}
+      />
 
-      <main
-        className={`mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-8 px-4 pt-12 sm:px-6 ${showFixedComposer ? 'pb-40' : 'pb-12'
+      <main className="min-w-0 flex-1">
+        <div
+          className={`mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-8 px-4 pt-12 sm:px-6 ${
+            showFixedComposer ? 'pb-40' : 'pb-12'
           }`}
-      >
-        {hasConversation && (
-          <Button
-            type="button"
-            variant="outline"
-            className="fixed right-4 top-4 z-50 shadow-md"
-            onClick={handleNewChat}
-          >
-            + New chat
-          </Button>
-        )}
+        >
+          <ChatHeader hide={showFixedComposer} />
 
-        {!historyError && (
-          <ChatComposer
-            question={question}
-            onQuestionChange={setQuestion}
-            onSubmit={handleSubmit}
-            fixed={showFixedComposer}
-            disabled={loadingHistory}
-            submitDisabled={!question.trim() || loadingHistory}
-          />)
-        }
-
-        <ConversationHistory
-          messages={history}
-          loading={loadingHistory}
-          error={historyError}
-          hasActiveQuestion={Boolean(submittedQuestion)}
-          onNewChat={handleNewChat}
-        />
-
-        {submittedQuestion && (
-          <section aria-label="Current question and answer" className="space-y-4">
-            <QuestionBubble question={submittedQuestion} />
-            <ChatStreamer
-              answer={answer}
-              setAnswer={setAnswer}
-              setHistoryError={setHistoryError}
-              question={submittedQuestion}
-              error={error}
-              setError={setError}
+          {!historyError && (
+            <ChatComposer
+              question={question}
+              onQuestionChange={setQuestion}
+              onSubmit={handleSubmit}
+              fixed={showFixedComposer}
+              disabled={loadingHistory}
+              submitDisabled={!question.trim() || loadingHistory}
+              sidebarExpanded={sidebarExpanded}
             />
-          </section>
-        )}
+          )}
+
+          <ConversationHistory
+            messages={history}
+            loading={loadingHistory}
+            error={historyError}
+            hasActiveQuestion={Boolean(submittedQuestion)}
+            onNewChat={handleNewChat}
+          />
+
+          {submittedQuestion && (
+            <section aria-label="Current question and answer" className="space-y-4">
+              <QuestionBubble question={submittedQuestion} />
+              <ChatStreamer
+                answer={answer}
+                setAnswer={setAnswer}
+                setHistoryError={setHistoryError}
+                question={submittedQuestion}
+                error={error}
+                setError={setError}
+                onConversationCreated={(id) => rememberConversation(id, submittedQuestion)}
+              />
+            </section>
+          )}
+        </div>
       </main>
-    </>
+    </div>
   );
 }

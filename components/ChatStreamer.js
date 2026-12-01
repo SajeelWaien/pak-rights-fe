@@ -13,6 +13,7 @@ export default function ChatStreamer({
   question,
   error,
   setError,
+  onConversationCreated,
 }) {
   const router = useRouter();
   const [sources, setSources] = useState([]);
@@ -87,6 +88,7 @@ export default function ChatStreamer({
                       controller.abort();
                       return;
                     }
+                    onConversationCreated?.(data.conversation_id);
                     const conversationPath = `/c/${encodeURIComponent(data.conversation_id)}`;
                     if (router.asPath.split('?')[0] !== conversationPath) {
                       router.push(conversationPath);

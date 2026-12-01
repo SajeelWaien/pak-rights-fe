@@ -8,6 +8,7 @@ export default function ChatComposer({
   fixed,
   disabled,
   submitDisabled,
+  sidebarExpanded,
 }) {
   const handleKeyDown = (event) => {
     if (event.key === 'Enter' && event.ctrlKey) {
@@ -23,7 +24,9 @@ export default function ChatComposer({
       onSubmit={onSubmit}
       className={
         fixed
-          ? 'fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 p-4 shadow-lg backdrop-blur'
+          ? `fixed bottom-4 right-4 z-40 mx-auto max-w-3xl rounded-2xl border bg-background/100 p-4 shadow-lg ${
+              sidebarExpanded ? 'left-72' : 'left-16'
+            }`
           : 'space-y-3'
       }
     >
@@ -31,22 +34,33 @@ export default function ChatComposer({
         className={
           fixed
             ? 'mx-auto flex w-full max-w-5xl items-end gap-3'
-            : 'space-y-3'
+            : 'flex flex-col items-center space-y-3'
         }
       >
-        <Textarea
-          rows={fixed ? 1 : 4}
-          className={fixed ? 'max-h-32 min-h-12 flex-1 resize-y' : undefined}
-          aria-label="Legal question"
-          placeholder="Enter your legal question…"
-          value={question}
-          onChange={(event) => onQuestionChange(event.target.value)}
-          disabled={disabled}
-          onKeyDown={handleKeyDown}
-        />
-        <Button type="submit" disabled={submitDisabled}>
-          Ask
-        </Button>
+        {!fixed && (
+          <p className="text-2xl text-muted-foreground mb-6">Know your rights as a citizen of Pakistan</p>
+        )}
+        <div className={fixed ? 'relative min-w-0 flex-1' : 'relative w-full max-w-3xl'}>
+          <Textarea
+            rows={fixed ? 1 : 4}
+            className={`w-full resize-y pr-24 ${
+              fixed ? 'max-h-32 min-h-12 bg-background/100' : 'pb-12'
+            }`}
+            aria-label="Legal question"
+            placeholder="Enter your legal question…"
+            value={question}
+            onChange={(event) => onQuestionChange(event.target.value)}
+            disabled={disabled}
+            onKeyDown={handleKeyDown}
+          />
+          <Button
+            type="submit"
+            className="absolute bottom-2 right-2"
+            disabled={submitDisabled}
+          >
+            Ask
+          </Button>
+        </div>
       </div>
     </form>
   );

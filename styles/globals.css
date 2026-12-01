@@ -56,7 +56,7 @@
 
 .dark {
   color-scheme: dark;
-  --background: oklch(18.517% 0.04302 152.848);
+  --background: oklch(0% 0 0);
   --foreground: oklch(0.97 0.015 150);
   --card: oklch(31.785% 0.03793 152.868);
   --card-foreground: oklch(0.97 0.015 150);

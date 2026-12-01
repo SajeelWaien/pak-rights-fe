@@ -2,11 +2,14 @@ import Image from 'next/image';
 import logo from '../../assets/logo.svg';
 import { cn } from 'cn';
 
-export default function ChatHeader({ aside }) {
+export default function ChatHeader({ hide }) {
+  if (hide) {
+    return null;
+  }
   return (
-    <header className={cn('flex flex-col items-center gap-2 text-center py-12 mx-8', aside && 'py-6')}>
-      <div className={cn("flex items-center justify-center gap-3", aside && 'self-start')}>
-        <span className={cn("flex size-16 shrink-0 items-center justify-center rounded-full bg-white p-2", aside && 'size-10')}>
+    <header className={'flex flex-col items-center gap-2 text-center pt-12 pb-6 mx-8'}>
+      <div className={"flex items-center justify-center gap-3"}>
+        <span className={"flex size-16 shrink-0 items-center justify-center rounded-full bg-white p-2"}>
           <Image
             src={logo}
             alt="Pak Rights logo"
@@ -16,13 +19,10 @@ export default function ChatHeader({ aside }) {
             priority
           />
         </span>
-        <h1 className={cn("text-3xl font-semibold tracking-tight text-primary", aside && 'text-2xl')}>
+        <h1 className={"text-3xl font-semibold tracking-tight text-primary"}>
           Pak Rights
         </h1>
       </div>
-      {!aside && (
-        <p className="text-muted-foreground">Know your rights as a citizen of Pakistan</p>
-      )}
     </header>
   );
 }
