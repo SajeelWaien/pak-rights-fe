@@ -49,9 +49,9 @@ export default function ChatComposer({
 
   const submitPrompt = (promptSegments = segments) => {
     const prompt = segmentsToPlainText(promptSegments);
-    if (prompt.trim().length < 4) {
-      return;
-    }
+    // if (prompt.trim().length < 4) {
+    //   return;
+    // }
     onSubmit(prompt);
   };
 
