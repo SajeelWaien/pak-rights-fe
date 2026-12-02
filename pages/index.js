@@ -21,6 +21,7 @@ export default function Home() {
   const [error, setError] = useState(null);
   const [questionSegments, setQuestionSegments] = useState([]);
   const [submittedQuestion, setSubmittedQuestion] = useState('');
+  const [submittedAudio, setSubmittedAudio] = useState(null);
   const [history, setHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [historyError, setHistoryError] = useState(null);
@@ -187,8 +188,18 @@ export default function Home() {
     if (normalizedQuestion) {
       archiveCurrentExchange();
       setSubmittedQuestion(normalizedQuestion);
+      setSubmittedAudio(null);
       setQuestionSegments([]);
     }
+  };
+
+  const handleAudioSubmit = (audio, language) => {
+    archiveCurrentExchange();
+    setSubmittedQuestion(
+      `Voice question (${language === 'ur' ? 'Urdu' : 'English'})`
+    );
+    setSubmittedAudio({ audio, language });
+    setQuestionSegments([]);
   };
 
   const handleNewChat = () => {
@@ -196,6 +207,7 @@ export default function Home() {
     setError(null);
     setQuestionSegments([]);
     setSubmittedQuestion('');
+    setSubmittedAudio(null);
     setHistory([]);
     setLoadingHistory(false);
     setHistoryError(null);
@@ -207,6 +219,7 @@ export default function Home() {
     setError(null);
     setQuestionSegments([]);
     setSubmittedQuestion('');
+    setSubmittedAudio(null);
     router.push(`/c/${encodeURIComponent(id)}`);
   };
 
@@ -240,6 +253,7 @@ export default function Home() {
               segments={questionSegments}
               onSegmentsChange={handleQuestionSegmentsChange}
               onSubmit={handleSubmit}
+              onAudioSubmit={handleAudioSubmit}
               fixed={showFixedComposer}
               disabled={loadingHistory}
               submitDisabled={!question.trim() || loadingHistory}
@@ -263,6 +277,9 @@ export default function Home() {
                   setAnswer={setAnswer}
                   setHistoryError={setHistoryError}
                   question={submittedQuestion}
+                  setQuestion={setQuestionSegments}
+                  audioFile={submittedAudio?.audio}
+                  language={submittedAudio?.language}
                   error={error}
                   setError={setError}
                   onConversationCreated={(id) => rememberConversation(id, submittedQuestion)}
