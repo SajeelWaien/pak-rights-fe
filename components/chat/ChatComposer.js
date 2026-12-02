@@ -48,7 +48,11 @@ export default function ChatComposer({
   const mountedRef = useRef(true);
 
   const submitPrompt = (promptSegments = segments) => {
-    onSubmit(segmentsToPlainText(promptSegments));
+    const prompt = segmentsToPlainText(promptSegments);
+    if (prompt.trim().length < 4) {
+      return;
+    }
+    onSubmit(prompt);
   };
 
   useEffect(() => {
@@ -205,7 +209,11 @@ export default function ChatComposer({
             value={segments}
             onChange={onSegmentsChange}
             triggers={[modifierTrigger]}
-            onSubmit={submitPrompt}
+            onSubmit={
+              segmentsToPlainText(segments).trim().length < 4
+                ? undefined
+                : submitPrompt
+            }
             placeholder="Enter your legal question…"
             className={`w-full rounded-lg border border-input bg-background px-2.5 py-2 text-base text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 ${
               fixed ? 'max-h-32 min-h-12 pr-24' : 'h-32 min-h-32 pb-12 pr-24'
@@ -215,11 +223,12 @@ export default function ChatComposer({
             autoGrow={fixed}
             aria-label="Legal question"
             disabled={disabled}
+            
           />
           <Button
             type="submit"
             className="absolute bottom-2 right-2"
-            disabled={submitDisabled}
+            disabled={submitDisabled || segmentsToPlainText(segments).trim().length < 4}
           >
             Ask
           </Button>

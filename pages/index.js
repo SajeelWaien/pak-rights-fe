@@ -243,7 +243,7 @@ export default function Home() {
           </div>
         ) : (
           <div
-            className={`mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-8 px-4 pt-12 sm:px-6 ${showFixedComposer ? 'pb-40' : 'pb-12'
+            className={`mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-8 px-4 pt-12 sm:px-6 ${showFixedComposer ? 'pb-55' : 'pb-12'
               }`}
           >
             <ChatHeader hide={showFixedComposer} />
